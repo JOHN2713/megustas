@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>Feliz San Valentín</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=Noto+Sans:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.157.0/examples/jsm/"
+      }
+    }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans', sans-serif;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            color: #fff;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, 
+                rgba(255, 0, 255, 0.08) 0%, 
+                rgba(0, 255, 255, 0.05) 40%, 
+                transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            background: transparent;
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            display: none; /* Hidden for light background */
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle var(--duration) ease-in-out infinite;
+            opacity: 0;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0; transform: scale(1); }
+            50% { opacity: var(--opacity); transform: scale(1.5); }
+        }
+
+        #romantic-title {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ffffff;
+            font-size: 1.8rem;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            text-align: center;
+            max-width: 80%;
+            line-height: 1.4;
+            z-index: 10;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 10px rgba(255, 0, 255, 0.8),
+                         0 0 20px rgba(255, 0, 255, 0.6),
+                         0 0 30px rgba(255, 0, 255, 0.4),
+                         0 0 40px rgba(0, 255, 255, 0.3);
+            animation: glow 2s ease-in-out infinite alternate;
+            padding: 0 20px;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 10px rgba(255, 0, 255, 0.8),
+                             0 0 20px rgba(255, 0, 255, 0.6),
+                             0 0 30px rgba(255, 0, 255, 0.4),
+                             0 0 40px rgba(0, 255, 255, 0.3);
+            }
+            to {
+                text-shadow: 0 0 20px rgba(255, 0, 255, 1),
+                             0 0 30px rgba(255, 0, 255, 0.8),
+                             0 0 40px rgba(255, 0, 255, 0.6),
+                             0 0 60px rgba(0, 255, 255, 0.5);
+            }
+        }
+
+        .btn-fullscreen-toggle {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            z-index: 999;
+            background-color: rgba(255, 105, 180, 0.3);
+            border: 1px solid rgba(255, 105, 180, 0.5);
+            border-radius: 50%;
+            cursor: pointer;
+            padding: 10px;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .btn-fullscreen-toggle:hover {
+            background-color: rgba(255, 105, 180, 0.6);
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255, 105, 180, 0.5);
+        }
+
+        .btn-fullscreen-toggle i {
+            color: white;
+            font-size: 20px;
+        }
+
+        @media (max-width: 768px) {
+            #romantic-title {
+                font-size: 1.5rem;
+                top: 15px;
+            }
+
+            .btn-fullscreen-toggle {
+                width: 40px;
+                height: 40px;
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars-container"></div>
+    
+    <h1 id="romantic-title">Hoy pense en ti y quise dedicarte un detalle, así como el resto de días pueda seguir haciendolo</h1>
+    
+    <button id="toggle-fullscreen" class="btn-fullscreen-toggle">
+        <i id="fullscreen-icon" class="fa-solid fa-expand"></i>
+    </button>
+
+    <div id="canvas-container"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        let scene, camera, renderer, particles, controls;
+        let textSprites = [];
+        let bearSprite;
+        let floatingHearts = [];
+        let clickHearts = [];
+
+        function init() {
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = null;
+            scene.fog = new THREE.FogExp2(0x000000, 0.0005);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0, 45);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true, 
+                alpha: true
+            });
+            renderer.setClearColor(0x000000, 0);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Controls
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.5;
+            controls.enableZoom = true;
+            controls.minDistance = 30;
+            controls.maxDistance = 80;
+            controls.enablePan = false;
+
+            // Create heart shape with particles
+            createHeartParticles();
+
+            // Create text sprites
+            createTextSprites();
+
+            // Create bear sprite
+            createBearSprite();
+
+            // Create floating hearts
+            createFloatingHearts();
+
+            // Lighting para fondo oscuro con efecto neón
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.15);
+            scene.add(ambientLight);
+
+            const pointLight1 = new THREE.PointLight(0xff00ff, 4, 120);
+            pointLight1.position.set(25, 25, 25);
+            scene.add(pointLight1);
+
+            const pointLight2 = new THREE.PointLight(0xff0080, 3.5, 120);
+            pointLight2.position.set(-25, -15, 25);
+            scene.add(pointLight2);
+
+            const pointLight3 = new THREE.PointLight(0xff1493, 3, 120);
+            pointLight3.position.set(0, 30, -25);
+            scene.add(pointLight3);
+
+            // Animated light that orbits
+            const orbitLight = new THREE.PointLight(0xff69b4, 2, 100);
+            scene.add(orbitLight);
+            
+            // Store orbit light for animation
+            scene.userData.orbitLight = orbitLight;
+
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize, false);
+
+            // Start animation
+            animate();
+        }
+
+        // Create circular texture for particles
+        function createCircleTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            
+            // Create radial gradient for glow effect
+            const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            gradient.addColorStop(0.2, 'rgba(255, 255, 255, 1)');
+            gradient.addColorStop(0.4, 'rgba(255, 255, 255, 0.8)');
+            gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 64, 64);
+            
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createHeartParticles() {
+            const particleCount = 25000; // Más partículas para mejor definición
+            const geometry = new THREE.BufferGeometry();
+            const positions = [];
+            const colors = [];
+            const sizes = [];
+            
+            // Colores neón vibrantes
+            const neonColors = [
+                new THREE.Color(0xff00ff), // Magenta neón
+                new THREE.Color(0xff0080), // Rosa neón
+                new THREE.Color(0xff3399), // Rosa fucsia
+                new THREE.Color(0xff0066), // Rosa intenso
+                new THREE.Color(0xff00aa), // Rosa magenta
+                new THREE.Color(0xfe5196), // Rosa
+                new THREE.Color(0xff1493), // Deep pink
+                new THREE.Color(0xff69b4), // Hot pink
+            ];
+
+            for (let i = 0; i < particleCount; i++) {
+                // Heart shape parametric equation con mejor distribución
+                const t = (i / particleCount) * Math.PI * 2;
+                const layers = 10; // Más capas para más densidad
+                const layer = Math.floor(Math.random() * layers) / layers;
+                const r = 0.2 + layer * 0.8; // Mejor distribución desde el centro
+
+                let x = 16 * Math.pow(Math.sin(t), 3) * r;
+                let y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * r;
+                let z = (Math.random() - 0.5) * 5; // Menos profundidad para silueta más clara
+
+                // Menos dispersión para forma más definida
+                x += (Math.random() - 0.5) * 0.8;
+                y += (Math.random() - 0.5) * 0.8;
+                z += (Math.random() - 0.5) * 2;
+
+                positions.push(x, y, z);
+
+                // Random neon color
+                const color = neonColors[Math.floor(Math.random() * neonColors.length)];
+                colors.push(color.r, color.g, color.b);
+
+                // Tamaños más grandes y variados
+                sizes.push(Math.random() * 0.8 + 0.5);
+            }
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geometry.setAttribute('size', new THREE.Float32BufferAttribute(sizes, 1));
+
+            // Material para partículas con textura circular
+            const material = new THREE.PointsMaterial({
+                size: 0.45, // Partículas más grandes
+                map: createCircleTexture(),
+                vertexColors: true,
+                transparent: true,
+                opacity: 1.0, // Opacidad completa para mejor visibilidad
+                sizeAttenuation: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                alphaTest: 0.01
+            });
+
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+        }
+
+        function createTextSprites() {
+            const messages = ['Feliz San Valentín','De bella sonrisa','Bonita','Liz','Teacher', '❤️', '💕'];
+            const radius = 28;
+
+            messages.forEach((text, index) => {
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = 512;
+                canvas.height = 256;
+
+                // Text styling with neon effect
+                context.shadowColor = '#ff00ff';
+                context.shadowBlur = 20;
+                context.font = 'bold 56px "Montserrat", sans-serif';
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                
+                context.fillStyle = '#ffffff';
+                context.fillText(text, 256, 128);
+
+                const texture = new THREE.CanvasTexture(canvas);
+                const material = new THREE.SpriteMaterial({ 
+                    map: texture, 
+                    transparent: true,
+                    opacity: 1
+                });
+                const sprite = new THREE.Sprite(material);
+
+                const angle = (index / messages.length) * Math.PI * 2;
+                sprite.position.set(
+                    Math.cos(angle) * radius,
+                    Math.sin(angle) * radius,
+                    0
+                );
+                sprite.scale.set(16, 8, 1);
+
+                scene.add(sprite);
+                textSprites.push({ sprite, angle, radius, speed: 0.0008 * (index + 1) });
+            });
+        }
+
+        function createBearSprite() {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 300;
+            canvas.height = 300;
+
+            // Add slight shadow for depth
+            context.shadowColor = 'rgba(0, 0, 0, 0.2)';
+            context.shadowBlur = 10;
+            context.shadowOffsetX = 3;
+            context.shadowOffsetY = 3;
+
+            // Draw bears emoji
+            context.font = '140px Arial';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText('❤️', 150, 150);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.SpriteMaterial({ 
+                map: texture, 
+                transparent: true 
+            });
+            bearSprite = new THREE.Sprite(material);
+            bearSprite.position.set(0, -18, 0);
+            bearSprite.scale.set(12, 12, 1);
+            scene.add(bearSprite);
+        }
+
+        function createFloatingHearts() {
+            const heartCount = 30; // Más corazones flotando
+            const heartEmojis = ['❤️', '💕', '💖', '💗', '💓', '💝', '💞', '💘', '🩷'];
+            
+            for (let i = 0; i < heartCount; i++) {
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.width = 128;
+                canvas.height = 128;
+
+                // Random heart emoji
+                const emoji = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+                context.font = '80px Arial';
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.fillText(emoji, 64, 64);
+
+                const texture = new THREE.CanvasTexture(canvas);
+                const material = new THREE.SpriteMaterial({ 
+                    map: texture, 
+                    transparent: true,
+                    opacity: 0.7 + Math.random() * 0.3
+                });
+                const sprite = new THREE.Sprite(material);
+                
+                // Random position
+                sprite.position.set(
+                    (Math.random() - 0.5) * 60,
+                    (Math.random() - 0.5) * 60,
+                    (Math.random() - 0.5) * 50
+                );
+                
+                const size = 2 + Math.random() * 3;
+                sprite.scale.set(size, size, 1);
+
+                scene.add(sprite);
+                floatingHearts.push({
+                    sprite: sprite,
+                    speed: 0.05 + Math.random() * 0.1,
+                    wobble: Math.random() * Math.PI * 2,
+                    rotation: (Math.random() - 0.5) * 0.02
+                });
+            }
+        }
+
+        function createClickHeart(x, y) {
+            // Convert screen coordinates to 3D world coordinates
+            const mouse = new THREE.Vector2(
+                (x / window.innerWidth) * 2 - 1,
+                -(y / window.innerHeight) * 2 + 1
+            );
+            
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+            
+            // Create heart at click position
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 128;
+            canvas.height = 128;
+
+            const heartEmojis = ['❤️', '💕', '💖', '💗', '💓', '💝', '💞', '💘'];
+            const emoji = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+            context.font = '100px Arial';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(emoji, 64, 64);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.SpriteMaterial({ 
+                map: texture, 
+                transparent: true
+            });
+            const sprite = new THREE.Sprite(material);
+            
+            // Position at click location
+            const distance = 30;
+            const position = raycaster.ray.origin.clone().add(
+                raycaster.ray.direction.clone().multiplyScalar(distance)
+            );
+            sprite.position.copy(position);
+            sprite.scale.set(0.1, 0.1, 1);
+
+            scene.add(sprite);
+            
+            clickHearts.push({
+                sprite: sprite,
+                life: 0,
+                maxLife: 3000, // 3 seconds
+                velocityY: 0.15,
+                velocityX: (Math.random() - 0.5) * 0.1,
+                scale: 0.1,
+                targetScale: 3 + Math.random() * 2
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = Date.now() * 0.001;
+
+            // Gentle rotation on particles
+            if (particles) {
+                particles.rotation.y = time * 0.08;
+                particles.rotation.x = Math.sin(time * 0.3) * 0.05;
+                
+                // Pulse effect on particle size
+                const pulse = Math.sin(time * 2) * 0.03 + 1;
+                particles.material.size = 0.35 * pulse;
+            }
+
+            // Animate floating hearts
+            floatingHearts.forEach((heart, index) => {
+                heart.sprite.position.y += heart.speed;
+                heart.sprite.position.x += Math.sin(time * heart.wobble + index) * 0.02;
+                heart.sprite.rotation.z += heart.rotation;
+                
+                // Reset position if out of view
+                if (heart.sprite.position.y > 30) {
+                    heart.sprite.position.y = -30;
+                    heart.sprite.position.x = (Math.random() - 0.5) * 60;
+                    heart.sprite.position.z = (Math.random() - 0.5) * 50;
+                }
+            });
+
+            // Animate orbit light
+            if (scene.userData.orbitLight) {
+                const radius = 40;
+                scene.userData.orbitLight.position.x = Math.cos(time * 0.5) * radius;
+                scene.userData.orbitLight.position.z = Math.sin(time * 0.5) * radius;
+                scene.userData.orbitLight.position.y = Math.sin(time * 0.3) * 20;
+            }
+
+            // Animate click hearts
+            for (let i = clickHearts.length - 1; i >= 0; i--) {
+                const heart = clickHearts[i];
+                heart.life += 16; // ~60fps
+                
+                // Move up and scale up
+                heart.sprite.position.y += heart.velocityY;
+                heart.sprite.position.x += heart.velocityX;
+                heart.scale = Math.min(heart.targetScale, heart.scale + 0.1);
+                heart.sprite.scale.set(heart.scale, heart.scale, 1);
+                
+                // Fade out
+                const lifeRatio = heart.life / heart.maxLife;
+                heart.sprite.material.opacity = 1 - lifeRatio;
+                heart.sprite.rotation.z += 0.02;
+                
+                // Remove if life expired
+                if (heart.life >= heart.maxLife) {
+                    scene.remove(heart.sprite);
+                    heart.sprite.material.dispose();
+                    heart.sprite.material.map.dispose();
+                    clickHearts.splice(i, 1);
+                }
+            }
+
+            // Animate text sprites in orbit
+            textSprites.forEach(item => {
+                item.angle += item.speed;
+                item.sprite.position.x = Math.cos(item.angle) * item.radius;
+                item.sprite.position.y = Math.sin(item.angle) * item.radius;
+                item.sprite.material.rotation += 0.01;
+            });
+
+            // Animate bear with smooth floating
+            if (bearSprite) {
+                bearSprite.position.y = -15 + Math.sin(time) * 2;
+                bearSprite.rotation.z = Math.sin(time * 0.5) * 0.1;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Initialize scene
+        init();
+
+        // Mouse click event for creating hearts
+        renderer.domElement.addEventListener('click', (event) => {
+            // Create multiple hearts per click for better effect
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const offsetX = event.clientX + (Math.random() - 0.5) * 100;
+                    const offsetY = event.clientY + (Math.random() - 0.5) * 100;
+                    createClickHeart(offsetX, offsetY);
+                }, i * 50);
+            }
+        });
+
+        // Fullscreen functionality
+        const fullscreenManager = {
+            toggleBtn: document.getElementById('toggle-fullscreen'),
+            iconElement: document.getElementById('fullscreen-icon'),
+            
+            isFullscreen: function() {
+                return !!(document.fullscreenElement || document.webkitFullscreenElement || 
+                         document.mozFullScreenElement || document.msFullscreenElement);
+            },
+            
+            updateIcon: function() {
+                if (!this.iconElement) return;
+                if (this.isFullscreen()) {
+                    this.iconElement.classList.remove('fa-expand');
+                    this.iconElement.classList.add('fa-compress');
+                } else {
+                    this.iconElement.classList.remove('fa-compress');
+                    this.iconElement.classList.add('fa-expand');
+                }
+            },
+            
+            toggle: function() {
+                if (!this.isFullscreen()) {
+                    const element = document.documentElement;
+                    if (element.requestFullscreen) {
+                        element.requestFullscreen();
+                    } else if (element.mozRequestFullScreen) {
+                        element.mozRequestFullScreen();
+                    } else if (element.webkitRequestFullscreen) {
+                        element.webkitRequestFullscreen();
+                    } else if (element.msRequestFullscreen) {
+                        element.msRequestFullscreen();
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    } else if (document.mozCancelFullScreen) {
+                        document.mozCancelFullScreen();
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    } else if (document.msExitFullscreen) {
+                        document.msExitFullscreen();
+                    }
+                }
+            },
+            
+            init: function() {
+                if (this.toggleBtn) {
+                    this.toggleBtn.addEventListener('click', () => this.toggle());
+                    document.addEventListener('fullscreenchange', () => this.updateIcon());
+                    document.addEventListener('webkitfullscreenchange', () => this.updateIcon());
+                    document.addEventListener('mozfullscreenchange', () => this.updateIcon());
+                    document.addEventListener('MSFullscreenChange', () => this.updateIcon());
+                }
+            }
+        };
+
+        fullscreenManager.init();
+    </script>
+</body>
+</html>
